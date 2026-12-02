@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Murojaatlar Markazi — Admin Panel</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 30px 20px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #141e30 0%, #243b55 100%);
+      color: #f0f4f8;
+      min-height: 100vh;
+    }
+    h1 { text-align: center; margin-bottom: 25px; }
+    #loader { text-align: center; color: #ffeb3b; font-weight: bold; margin-bottom: 20px; }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 15px;
+      max-width: 1200px;
+      margin: 0 auto 35px auto;
+    }
+    .stat-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 15px 25px;
+      min-width: 180px;
+      text-align: center;
+    }
+    .stat-card h3 { margin: 0 0 8px 0; font-size: 1em; color: #cbd5e1; }
+    .stat-card .num { font-size: 2.2em; font-weight: bold; margin: 0; }
+    .c-blue { color: #38bdf8; }
+    .c-red { color: #f87171; }
+    .c-green { color: #4ade80; }
+    .c-yellow { color: #fbbf24; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 20px;
+      transition: transform 0.25s ease;
+    }
+    .card:hover { transform: translateY(-5px); }
+    .card.urgent { border-left: 5px solid #ef4444; background: rgba(239, 68, 68, 0.1); }
+
+    .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .user { font-weight: bold; font-size: 1.15em; color: #38bdf8; }
+    .date { font-size: 0.8em; color: #94a3b8; }
+    .msg { font-size: 1.05em; margin: 12px 0; line-height: 1.45; }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .badge { padding: 4px 10px; border-radius: 15px; font-size: 0.82em; font-weight: bold; }
+    .b-bolim { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .b-salbiy { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+    .b-ijobiy { background: rgba(34, 197, 94, 0.25); color: #86efac; }
+    .b-neytral { background: rgba(148, 163, 184, 0.25); color: #e2e8f0; }
+    .b-yuqori { background: #dc2626; color: white; }
+    .b-orta { background: #d97706; color: white; }
+    .b-past { background: #059669; color: white; }
+
+    .draft {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.9em;
+      color: #cbd5e1;
+      border-left: 3px solid #38bdf8;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🤖 AI Murojaatlar va Shikoyatlar Markazi</h1>
+  <div id="loader">Ma'lumotlar yuklanmoqda...</div>
+
+  <div class="stats" id="stats"></div>
+  <div class="grid" id="list"></div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbywseBjSz3uiqi7tKq1va3JjjJK2FXpB73C9oKHxFCFdVHk9kkDaS0Z2vktJurjlGdXtQ/exec";
+
+    fetch(API_URL)
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById("loader").style.display = "none";
+        const statsEl = document.getElementById("stats");
+        const listEl = document.getElementById("list");
+
+        if (!data.length) {
+          listEl.innerHTML = "<h3 style='text-align:center; width:100%;'>Hozircha murojaatlar yo'q.</h3>";
+          return;
+        }
+
+        let jami = data.length;
+        let yuqori = data.filter(x => x.muhimlik === "Yuqori").length;
+        let salbiy = data.filter(x => x.hissiyot === "Salbiy").length;
+        let ijobiy = data.filter(x => x.hissiyot === "Ijobiy").length;
+
+        statsEl.innerHTML = `
+          <div class="stat-card"><h3>Jami murojaatlar</h3><p class="num c-blue">${jami}</p></div>
+          <div class="stat-card"><h3>🔥 Yuqori muhimlik</h3><p class="num c-red">${yuqori}</p></div>
+          <div class="stat-card"><h3>😠 Salbiy</h3><p class="num c-yellow">${salbiy}</p></div>
+          <div class="stat-card"><h3>😊 Ijobiy</h3><p class="num c-green">${ijobiy}</p></div>
+        `;
+
+        // Eng yangi murojaatlar tepada ko'rinishi uchun teskari tartibda chiqaramiz
+        data.reverse().forEach(item => {
+          const sana = item.sana ? new Date(item.sana).toLocaleString("uz-UZ") : "";
+          const isUrgent = item.muhimlik === "Yuqori" ? "urgent" : "";
+
+          let hisClass = "b-neytral";
+          if (item.hissiyot === "Salbiy") hisClass = "b-salbiy";
+          if (item.hissiyot === "Ijobiy") hisClass = "b-ijobiy";
+
+          let muhClass = "b-past";
+          if (item.muhimlik === "Yuqori") muhClass = "b-yuqori";
+          if (item.muhimlik === "O'rta") muhClass = "b-orta";
+
+          listEl.innerHTML += `
+            <div class="card ${isUrgent}">
+              <div class="top-row">
+                <span class="user">👤 ${item.foydalanuvchi}</span>
+                <span class="date">${sana}</span>
+              </div>
+              <p class="msg">«${item.matn}»</p>
+              <div class="badges">
+                <span class="badge b-bolim">🏢 ${item.bolim}</span>
+                <span class="badge ${hisClass}">🎭 ${item.hissiyot}</span>
+                <span class="badge ${muhClass}">🔥 ${item.muhimlik}</span>
+              </div>
+              <div class="draft"><b>🤖 AI Javob loyihasi:</b><br>${item.javob_loyihasi}</div>
+            </div>
+          `;
+        });
+      })
+      .catch(err => {
+        document.getElementById("loader").innerText = "Xatolik: API bilan bog'lanib bo'lmadi.";
+      });
+  </script>
+</body>
+</html>
